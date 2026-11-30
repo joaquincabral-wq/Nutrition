@@ -1,4 +1,4 @@
-window.JC_NUTRITION_VERSION='9.15.0';
+window.JC_NUTRITION_VERSION='9.16.0';
 
 const DAYS=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
 
@@ -125,6 +125,7 @@ const SMART_FOODS=[
  {name:'AOVE',cat:'grasa',kcal:884,p:0,c:0,f:100},
  {name:'Crema de arroz ProCao',cat:'hidrato',kcal:352,p:8.8,c:74,f:1.5,role:'carb_breakfast_snack'},
  {name:'Proteína en polvo',cat:'proteina',kcal:373.3,p:85,c:3.33,f:2,role:'protein_powder'},
+ {name:'Yogur estilo griego natural light Carrefour Extra',cat:'lacteo',kcal:58,p:5.8,c:4.2,f:2,role:'dairy_snack',unit:'g'},
  {name:'VitOBest Milk Protein Isolate 90 - Chocolate',cat:'proteina',kcal:373.3,p:85,c:3.33,f:2,role:'protein_powder'},
  {name:'Pan Wasa Original',cat:'hidrato',kcal:336,p:9,c:62,f:1.5,role:'carb_snack',pieceGrams:11.4},
  {name:'Pan integral',cat:'hidrato',kcal:262,p:12,c:44,f:3.3,role:'carb_snack'},
@@ -168,7 +169,7 @@ const RODILLA_FOODS=[
  {name:'Rodilla · Atún con tomate',cat:'rodilla',unitKcal:140,unitP:7,unitC:15,unitF:6,estimate:true}
 ];
 
-function allFoodCatalog(){return [...customFoods().map(normalizedCustomFood),...RODILLA_FOODS,...SMART_FOODS];}
+function allFoodCatalog(){const seen=new Set();return [...customFoods().map(normalizedCustomFood),...RODILLA_FOODS,...SMART_FOODS].filter(x=>{const key=String(x.name).trim().toLowerCase();if(seen.has(key))return false;seen.add(key);return true;});}
 function smartFoodFromText(text){
  const t=String(text).toLowerCase();
  // Prioriza alimentos personalizados y nombres mas especificos.
@@ -754,39 +755,7 @@ function mealContextLabel(day,mi){
  return String(plan?.[mi]?.[0]||'').toLowerCase();
 }
 function changeOptionsForContext(src,mealLabel,currentText){
- const catalog=allFoodCatalog().filter(x=>x.cat!=='rodilla');
- if(!src) return catalog;
- const label=String(mealLabel||'').toLowerCase();
- const text=String(currentText||'').toLowerCase();
- const isSnack=label.includes('media mañana')||label.includes('merienda');
- const isBreakfast=label.includes('desayuno');
- const isMain=label.includes('comida')||label.includes('cena');
-
- if(src.cat==='fruta') return catalog.filter(x=>x.cat==='fruta');
- if(src.cat==='verdura') return catalog.filter(x=>x.cat==='verdura'||x.cat==='verdura_hc');
- if(src.cat==='verdura_hc') return catalog.filter(x=>x.cat==='verdura'||x.cat==='verdura_hc');
- if(src.cat==='grasa') return catalog.filter(x=>x.cat==='grasa');
-
- if(src.cat==='hidrato') {
-  if(isSnack) return catalog.filter(x=>x.cat==='hidrato'&&['carb_snack','carb_breakfast_snack'].includes(x.role));
-  if(isBreakfast) return catalog.filter(x=>x.cat==='hidrato'&&['carb_breakfast','carb_breakfast_snack','carb_snack'].includes(x.role));
-  if(isMain) return catalog.filter(x=>x.cat==='hidrato'&&['carb_meal','carb_snack'].includes(x.role));
-  return catalog.filter(x=>x.cat==='hidrato');
- }
-
- if(src.cat==='lacteo') {
-  if(src.role==='beverage'||text.includes('bebida de almendras')) return catalog.filter(x=>x.role==='beverage');
-  if(isSnack) return catalog.filter(x=>['protein_cold','dairy_snack'].includes(x.role));
-  return catalog.filter(x=>x.cat==='lacteo');
- }
-
- if(src.cat==='proteina') {
-  if(isSnack) return catalog.filter(x=>['protein_cold','protein_powder'].includes(x.role));
-  if(isBreakfast) return catalog.filter(x=>['protein_cold','protein_powder','protein_cook'].includes(x.role)||['Pollo','Pavo plancha','Pechuga de pollo'].includes(x.name));
-  if(isMain) return catalog.filter(x=>x.role==='protein_main'||x.role==='protein_cook');
-  return catalog.filter(x=>x.cat==='proteina');
- }
- return catalog.filter(x=>x.cat===src.cat);
+ return allFoodCatalog().filter(x=>x.cat!=='rodilla');
 }
 function openFoodChangeModal(day,date,mi,fi,currentText){
  closeFoodModal();
@@ -802,7 +771,7 @@ function openFoodChangeModal(day,date,mi,fi,currentText){
  modal.className='modal';
  modal.innerHTML=`<div class="sheet">
   <div class="section-title"><h2>Cambiar alimento</h2><button id="fmClose" class="tiny">Cerrar</button></div>
-  <p class="note">Original: <strong>${currentText}</strong></p><p class="note">Opciones filtradas para ${mealLabel||'esta comida'} y el mismo grupo nutricional.</p>
+  <p class="note">Original: <strong>${currentText}</strong></p><p class="note">Catálogo completo, incluidos tus alimentos personalizados. Revisa la equivalencia nutricional.</p>
   <label class="field"><span>Alimento nuevo</span><select id="fmFood" class="input">${foodOptions(options,targetDefault?.name)}</select></label>
   <div class="row">
    <label class="field"><span>Cantidad</span><input id="fmQty" class="input" type="number" inputmode="decimal" value="${suggested||''}"></label>
