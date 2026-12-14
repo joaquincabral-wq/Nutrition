@@ -1,8 +1,8 @@
-window.JC_NUTRITION_VERSION='9.16.0';
+window.JC_NUTRITION_VERSION='9.17.0';
 
 const DAYS=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
 
-const BASE_MEALS={
+const LEGACY_BASE_MEALS={
  lunes:[['Desayuno postentreno',['2 huevos','120 ml claras de huevo','60 g avena','250 ml bebida de almendras sin azúcar','100 g arándanos']],['Media mañana',['30 g lomo de pavo Mercadona','50 g pan integral','100 g kiwi']],['Comida',['180 g pechuga de pollo','75 g arroz en crudo','300 g verdura','12 g AOVE']],['Merienda',['250 g queso fresco batido 0%','150 g melocotón','15 g pistachos']],['Cena',['220 g merluza','250 g patata','300 g ensalada','15 g AOVE']]],
  martes:[['Desayuno postentreno',['60 g crema de arroz ProCao','25 g proteína en polvo','250 ml bebida de almendras sin azúcar','120 g plátano']],['Media mañana',['150 g queso cottage','23 g Pan Wasa Original','100 g kiwi']],['Comida',['180 g ternera magra','105 g pasta en crudo','300 g verdura','12 g AOVE']],['Merienda',['200 g queso fresco batido 0%','100 g arándanos','15 g pistachos']],['Cena',['240 g bacalao','300 g patata','300 g ensalada','15 g AOVE']]],
  miércoles:[['Desayuno postentreno',['2 huevos','100 ml claras de huevo','70 g pan integral','50 g aguacate','100 g kiwi']],['Media mañana',['50 g cecina de vacuno','23 g Pan Wasa Original','150 g melocotón']],['Comida',['180 g pechuga de pollo','300 g batata en crudo','300 g verdura','12 g AOVE']],['Merienda',['50 g crema de arroz ProCao','20 g proteína en polvo','200 ml bebida de almendras sin azúcar']],['Cena',['220 g dorada','85 g arroz en crudo','300 g ensalada','12 g AOVE']]],
@@ -12,7 +12,17 @@ const BASE_MEALS={
  domingo:[['Desayuno',['50 g avena','35 g proteína en polvo','250 ml bebida de almendras sin azúcar','100 g arándanos']],['Comida',['180 g ternera magra','65 g arroz en crudo','300 g verdura','12 g AOVE']],['Merienda',['220 g queso cottage','150 g melocotón','15 g nueces']],['Cena',['260 g bacalao','230 g patata','300 g ensalada','20 g AOVE']]]
 };
 
+// V9.17: pequeñas modificaciones del menú base; objetivos y opciones libres intactos.
+const BASE_MEALS=JSON.parse(JSON.stringify(LEGACY_BASE_MEALS));
+BASE_MEALS.lunes[1][1][0]='100 g Quark Milsani bajo en grasas (Aldi)';
+BASE_MEALS.miércoles[1][1][0]='150 g queso cottage';
+BASE_MEALS.martes[2][1]=['140 g ternera magra','55 g pasta en crudo','300 g verdura','15 g AOVE','180 g lentejas cocidas y escurridas'];
+BASE_MEALS.viernes[2][1]=['140 g ternera magra','20 g arroz en crudo','300 g verdura','10 g AOVE','150 g garbanzos cocidos y escurridos'];
+
+
 const DB=[
+ ['lentejas',['lentejas'],116,9.02,20.13,.4],
+ ['garbanzos',['garbanzos'],164,8.86,27.42,2.6],
  ['avena',['avena'],389,16.9,66.3,6.9],
  ['whey',['whey','proteina en polvo','proteína en polvo'],373.3,85,3.33,2],
  ['arandanos',['arándanos','arandanos'],57,.7,14.5,.3],
@@ -59,6 +69,9 @@ const DB=[
 
 
 const SMART_FOODS=[
+ // Datos genéricos por 100 g cocidos, sin salsa. HC totales incluida fibra, como en la referencia de composición.
+ {name:'Lentejas cocidas y escurridas',cat:'hidrato',kcal:116,p:9.02,c:20.13,f:.4,role:'carb_meal',unit:'g'},
+ {name:'Garbanzos cocidos y escurridos',cat:'hidrato',kcal:164,p:8.86,c:27.42,f:2.6,role:'carb_meal',unit:'g'},
  {name:'Huevo entero',cat:'proteina',kcal:143,p:12.6,c:.7,f:9.5,role:'protein_cook'},
  {name:'Fruta',cat:'fruta',kcal:50,p:.6,c:12,f:.2},
  {name:'Verdura',cat:'verdura',kcal:30,p:2,c:5,f:.3},
@@ -144,6 +157,7 @@ function customFoods(){return load('customFoodsV8',[]);}
 function classifyFood(name,kcal,p,c,f){
  const n=String(name||'').toLowerCase();
  if(/fruta|fresa|arándan|arandan|melocot|sandía|sandia|plátano|platano|ciruela|melón|melon|naranja|manzana|pera|kiwi|framb|mora/.test(n))return'fruta';
+ if(/lenteja|garbanzo|alubia|legumbre/.test(n))return'hidrato';
  if(/guisante/.test(n))return'verdura_hc';
  if(/lechuga|tomate|pepino|espárr|esparr|pimiento|champi|judía|judia|cebolla|espinaca|zanahoria|brócoli|brocoli|coliflor|coles de bruselas|col de bruselas|calabac|berenjena|verdura/.test(n))return'verdura';
  if(/yogur|queso|kéfir|kefir|leche|lácteo|lacteo|almendra/.test(n))return'lacteo';
@@ -215,6 +229,8 @@ function smartFoodFromText(text){
   ['Cecina de vacuno',['cecina']],
   ['Huevo entero',['huevos','huevo']],
   ['Fruta',[' fruta']],
+  ['Lentejas cocidas y escurridas',['lentejas']],
+  ['Garbanzos cocidos y escurridos',['garbanzos']],
   ['Guisantes',['guisantes','guisante']],
   ['Verdura',['verdura']],
   ['Ensalada',['ensalada']],
@@ -339,9 +355,34 @@ function migratePlan19V98(){
  localStorage.setItem('jcNutritionPlan19Version','9.10.0');
 }
 
-function planForDay(day){
- const month=localISO().slice(0,7),plans=load('v9Plans',{});
- return plans?.[month]?.meals?.[day] || BASE_MEALS[day];
+// No reescribir un menú que ya tiene registro o cambios por fecha.
+const MENU_DATE_PREFIXES=['meals:','mealSubs:','v6MealOmit:','v6MealRedis:','v10MealAdds:','freeMeals:','skippedMeals:','dayExtras:'];
+function migrateMenuV917(){
+ if(localStorage.getItem('jcNutritionMenuStartV917'))return;
+ const today=localISO(),legacy={};
+ for(let i=0;i<localStorage.length;i++){
+  const key=localStorage.key(i);
+  const prefix=MENU_DATE_PREFIXES.find(p=>key.startsWith(p));
+  if(!prefix)continue;
+  const date=key.slice(prefix.length);
+  const data=load(key,{});
+  if(/^\d{4}-\d{2}-\d{2}$/.test(date)&&date>=today&&Object.keys(data||{}).length)legacy[date]=true;
+ }
+ save('jcNutritionLegacyDatesV917',legacy);
+ localStorage.setItem('jcNutritionMenuStartV917',today);
+ // Sustituye las migraciones antiguas destructivas. No reiniciar objetivos ni cambios del usuario.
+ localStorage.setItem('jcNutritionBasePlanVersion','8');
+ localStorage.setItem('jcNutritionPlan19Version','9.10.0');
+}
+function planForDay(day,date=nextDate(day)){
+ const month=date.slice(0,7),plans=load('v9Plans',{}),saved=plans?.[month]?.meals?.[day];
+ if(load('jcNutritionMenuOverridesV917',{})[date])return BASE_MEALS[day];
+ const start=localStorage.getItem('jcNutritionMenuStartV917')||localISO();
+ if(date<start||load('jcNutritionLegacyDatesV917',{})[date])return saved||LEGACY_BASE_MEALS[day];
+ // Solo actualizar la receta intacta del menú original; respetar cualquier plan mensual personalizado.
+ if(!saved)return BASE_MEALS[day];
+ const legacy=LEGACY_BASE_MEALS[day];
+ return saved.map((meal,i)=>JSON.stringify(meal)===JSON.stringify(legacy[i])?(BASE_MEALS[day][i]||meal):meal);
 }
 function currentText(date,mi,fi,original){
  const subs=load(`mealSubs:${date}`,{});
@@ -374,7 +415,7 @@ function extrasTotals(date){
 }
 function planOnlyTotals(day,date){
  let total={kcal:0,p:0,c:0,f:0};
- const plan=planForDay(day),free=freeMeals(date),skipped=skippedMeals(date);
+ const plan=planForDay(day,date),free=freeMeals(date),skipped=skippedMeals(date);
  plan.forEach((m,mi)=>{
    if(free[mi]||skipped[mi]) return;
    m[1].forEach((f,fi)=>{if(!omitted(date,mi,fi))total=add(total,macros(currentText(date,mi,fi,f)))});
@@ -500,7 +541,7 @@ function v85ReplaceQty(text,newQty){
 
 function v87CurrentState(day,date){
  const goal=v7Targets()[v7Type(day,date)];
- const done=load(`meals:${date}`,{}),free=freeMeals(date),skipped=skippedMeals(date),plan=planForDay(day);
+ const done=load(`meals:${date}`,{}),free=freeMeals(date),skipped=skippedMeals(date),plan=planForDay(day,date);
  const projected=dayTotals(day,date);
  const items=[];
  plan.forEach((meal,mi)=>{
@@ -701,7 +742,7 @@ function dayTotals(day,date){
 }
 function consumedTotals(day,date){
  let total={kcal:0,p:0,c:0,f:0};
- const done=load(`meals:${date}`,{}),plan=planForDay(day),free=freeMeals(date),skipped=skippedMeals(date);
+ const done=load(`meals:${date}`,{}),plan=planForDay(day,date),free=freeMeals(date),skipped=skippedMeals(date);
  plan.forEach((m,mi)=>{
   if(done[mi] && !free[mi] && !skipped[mi]){
    m[1].forEach((f,fi)=>{if(!omitted(date,mi,fi))total=add(total,macros(currentText(date,mi,fi,f)))});
@@ -750,8 +791,8 @@ function closeFoodModal(){
 function foodOptions(list,selected=''){
  return list.map(x=>`<option value="${x.name}" ${x.name===selected?'selected':''}>${x.name}</option>`).join('');
 }
-function mealContextLabel(day,mi){
- const plan=planForDay(day);
+function mealContextLabel(day,mi,date=nextDate(day)){
+ const plan=planForDay(day,date);
  return String(plan?.[mi]?.[0]||'').toLowerCase();
 }
 function changeOptionsForContext(src,mealLabel,currentText){
@@ -761,7 +802,7 @@ function openFoodChangeModal(day,date,mi,fi,currentText){
  closeFoodModal();
  const src=smartFoodFromText(currentText);
  const catalog=allFoodCatalog();
- const mealLabel=mealContextLabel(day,mi);
+ const mealLabel=mealContextLabel(day,mi,date);
  const options=changeOptionsForContext(src,mealLabel,currentText);
  const targetDefault=options.find(x=>x.name!==src?.name)||options[0];
  const suggested=src&&targetDefault?equivalentQty(currentText,targetDefault):(parseQty(currentText)||'');
@@ -919,7 +960,7 @@ function openFoodAddModal(day,date,mi){
 function bindMealActions(day,date){
  document.querySelectorAll('[data-done]').forEach(b=>b.onclick=()=>{const d=load(`meals:${date}`,{}),i=b.dataset.done;d[i]=!d[i];save(`meals:${date}`,d);render();setTimeout(()=>openRebalanceModal(day,date),90)});
  document.querySelectorAll('[data-omit]').forEach(b=>b.onclick=()=>{const [mi,fi]=b.dataset.omit.split(':'),k=`v6MealOmit:${date}`,d=load(k,{}),id=`${mi}:${fi}`;d[id]?delete d[id]:d[id]=true;save(k,d);render();setTimeout(()=>openRebalanceModal(day,date),90)});
- document.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>{const [mi,fi]=b.dataset.edit.split(':').map(Number),plan=planForDay(day),orig=plan[mi][1][fi],cur=currentText(date,mi,fi,orig);openFoodChangeModal(day,date,mi,fi,cur)});
+ document.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>{const [mi,fi]=b.dataset.edit.split(':').map(Number),plan=planForDay(day,date),orig=plan[mi][1][fi],cur=currentText(date,mi,fi,orig);openFoodChangeModal(day,date,mi,fi,cur)});
  document.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>{openFoodAddModal(day,date,Number(b.dataset.add))});
  document.querySelectorAll('[data-rmadd]').forEach(b=>b.onclick=()=>{const [mi,i]=b.dataset.rmadd.split(':'),k=`v10MealAdds:${date}`,d=load(k,{});(d[mi]||[]).splice(+i,1);save(k,d);render();setTimeout(()=>openRebalanceModal(day,date),90)});
 
@@ -933,17 +974,15 @@ function bindMealActions(day,date){
  });
 }
 function resetDayMenu(day,date){
+ if(Object.values(load(`meals:${date}`,{})).some(Boolean)){alert('Este día tiene comidas marcadas como consumidas. Para no cambiar tu registro, desmarca primero las comidas que quieras restaurar.');return;}
  if(!confirm('Se perderán los cambios manuales de alimentos y cantidades de este día. ¿Restaurar menú original?')) return;
  localStorage.removeItem('mealSubs:'+date);
  localStorage.removeItem('v6MealOmit:'+date);
  localStorage.removeItem('v6MealRedis:'+date);
  localStorage.removeItem('v10MealAdds:'+date);
  localStorage.removeItem('skippedMeals:'+date);
- const month=date.slice(0,7),plans=load('v9Plans',{});
- if(!plans[month]) plans[month]={};
- if(!plans[month].meals) plans[month].meals={};
- plans[month].meals[day]=JSON.parse(JSON.stringify(BASE_MEALS[day]));
- save('v9Plans',plans);
+ // Restaurar solo esta fecha, nunca borrar el plan de otras semanas.
+ const restored=load('jcNutritionMenuOverridesV917',{});restored[date]=true;save('jcNutritionMenuOverridesV917',restored);
  render();
 }
 
@@ -955,7 +994,7 @@ function v7Status(v,t,k){if(!t)return'warn';const r=v/t;if(k==='kcal'){if(r>=.95
 function v82Delta(v,t,k){const d=Math.round(v-t);return d===0?'=':`${d>0?'↑':'↓'}${Math.abs(d)}${k==='kcal'?'':' g'}`;}
 function v82Score(x,t){return Math.abs(x.kcal-t.kcal)/Math.max(100,t.kcal)*2+Math.abs(x.p-t.p)/Math.max(20,t.p)+Math.abs(x.c-t.c)/Math.max(20,t.c)+Math.abs(x.f-t.f)/Math.max(10,t.f)*1.2;}
 function v82Advice(day,date){
- const t=v7Targets()[v7Type(day,date)],plan=dayTotals(day,date),done=load(`meals:${date}`,{}),meals=planForDay(day),before=v82Score(plan,t),cands=[];
+ const t=v7Targets()[v7Type(day,date)],plan=dayTotals(day,date),done=load(`meals:${date}`,{}),meals=planForDay(day,date),before=v82Score(plan,t),cands=[];
  const free=freeMeals(date),et=extrasTotals(date);if(Object.keys(free).length||et.kcal>350)return {html:'<strong>Consejo:</strong> Día con comida libre o extras importantes. Mantén el resto del plan normal; no compenses de forma agresiva.',action:null};
  meals.forEach((m,mi)=>{if(done[mi]||free[mi])return;m[1].forEach((orig,fi)=>{if(omitted(date,mi,fi))return;const text=currentText(date,mi,fi,orig),q=parseQty(text),fd=smartFoodFromText(text);if(!q||!fd)return;const steps=fd.cat==='grasa'?[5,10]:fd.cat==='hidrato'?[10,20,30,40,50]:fd.cat==='proteina'?[20,30,40,50]:[25,50,75];for(const delta of steps){for(const sign of [-1,1]){const nq=q+sign*delta;if(nq<=0||nq<q*.35)continue;const old=macros(text),neu={kcal:fd.kcal*nq/100,p:fd.p*nq/100,c:fd.c*nq/100,f:fd.f*nq/100},np={kcal:plan.kcal-old.kcal+neu.kcal,p:plan.p-old.p+neu.p,c:plan.c-old.c+neu.c,f:plan.f-old.f+neu.f};const score=v82Score(np,t);if(score<before*.88)cands.push({score,mi,fi,old:q,nq,fd,text,np,meal:m[0]});}}});});
  cands.sort((a,b)=>a.score-b.score);const best=cands[0];
@@ -989,13 +1028,13 @@ function v73StickyBar(day,date){
  return `<div class="v73sticky" id="v73Sticky" aria-label="Plan actualizado del día frente a objetivo"><span>Plan 🔥 ${Math.round(plan.kcal)}/${t.kcal}</span><span>P ${Math.round(plan.p)}/${t.p}</span><span>HC ${Math.round(plan.c)}/${t.c}</span><span>G ${Math.round(plan.f)}/${t.f}</span></div>`;
 }
 function renderToday(){
- const d=new Date(),day=dayKey(d),date=localISO(d),plan=planForDay(day),done=load(`meals:${date}`,{}),skipped=skippedMeals(date);const ordered=plan.map((m,i)=>({m,i,done:!!done[i],skipped:!!skipped[i]})).sort((a,b)=>((a.done?2:a.skipped?1:0)-(b.done?2:b.skipped?1:0)));
+ const d=new Date(),day=dayKey(d),date=localISO(d),plan=planForDay(day,date),done=load(`meals:${date}`,{}),skipped=skippedMeals(date);const ordered=plan.map((m,i)=>({m,i,done:!!done[i],skipped:!!skipped[i]})).sort((a,b)=>((a.done?2:a.skipped?1:0)-(b.done?2:b.skipped?1:0)));
  document.getElementById('content').innerHTML=`<section class="section"><div class="card hero"><div class="eyebrow">${d.toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'}).toUpperCase()}</div><h2>Plan de alimentación</h2><p>Comidas, macros, medidas y progreso corporal.</p></div></section>${v7ObjectivePanel(day,date)}${v73StickyBar(day,date)}${macroBlock(day,date)}${renderExtrasBlock(day,date)}<section class="section"><div class="section-title"><h2>Comidas de hoy</h2><span>${plan.length} comidas</span></div><div class="card compact-tools"><strong>⚖ Equivalencias inteligentes</strong><p class="note">Al pulsar Cambiar, la app propone una cantidad equivalente y recalcula automáticamente los macros del día.</p><button class="secondary" id="reset-day-menu">↺ Restaurar menú original</button></div><div id="v7TodayMeals">${ordered.map(x=>mealCard(day,date,x.m,x.i,true)).join('')}</div></section>`;
  bindMealActions(day,date);const rb=document.getElementById('reset-day-menu');if(rb)rb.onclick=()=>resetDayMenu(day,date);const dt=document.getElementById('v7DayType');if(dt)dt.onchange=()=>{const x=load('v7DayTypes',{});x[date]=dt.value;save('v7DayTypes',x);render();};const et=document.getElementById('v7EditTargets');if(et)et.onclick=()=>v7EditTargets(day,date);const ap=document.getElementById('v82Apply');if(ap)ap.onclick=()=>window.__v82Advice&&v82ApplyAdvice(date,window.__v82Advice);const ex=document.getElementById('addExtraBtn');if(ex)ex.onclick=()=>openExtraModal(day,date);const rx=document.getElementById('rebalanceExtrasBtn');if(rx)rx.onclick=()=>openRebalanceModal(day,date);document.querySelectorAll('[data-extra-remove]').forEach(b=>b.onclick=()=>{const a=dayExtras(date);a.splice(Number(b.dataset.extraRemove),1);save(`dayExtras:${date}`,a);render();setTimeout(()=>openRebalanceModal(day,date),90);});document.querySelectorAll('[data-extra-frequent]').forEach(b=>b.onclick=()=>openExtraModal(day,date,b.dataset.extraFrequent));
 }
 function renderMeals(){
  const days=['lunes','martes','miércoles','jueves','viernes','sábado','domingo'];
- const day=state.selectedDay,date=nextDate(day),plan=planForDay(day),tot=dayTotals(day,date);
+ const day=state.selectedDay,date=nextDate(day),plan=planForDay(day,date),tot=dayTotals(day,date);
  document.getElementById('content').innerHTML=`<section class="section"><div class="day-tabs">${days.map(d=>`<button class="${d===day?'primary':'secondary'}" data-day="${d}">${d}</button>`).join('')}</div></section><section class="section"><div class="section-title"><h2>${day.toUpperCase()}</h2><span>${date}</span></div><div class="card"><strong>≈ ${Math.round(tot.kcal)} kcal planificadas</strong><p class="note">P ${Math.round(tot.p)} g · HC ${Math.round(tot.c)} g · G ${Math.round(tot.f)} g</p><button class="secondary" id="reset-day-menu">↺ Restaurar menú original</button></div></section>${macroBlock(day,date)}<section class="section">${plan.map((m,i)=>mealCard(day,date,m,i,true)).join('')}</section>`;
  document.querySelectorAll('[data-day]').forEach(b=>b.onclick=()=>{state.selectedDay=b.dataset.day;render()});
  bindMealActions(day,date);
@@ -1036,14 +1075,14 @@ function renderFoods(){
  document.querySelectorAll('[data-cfdel]').forEach(b=>b.onclick=()=>{const i=Number(b.dataset.cfdel),a=customFoods();if(confirm(`¿Eliminar ${a[i].name}?`)){a.splice(i,1);save('customFoodsV8',a);render();}});
 }
 function renderBackup(){
- document.getElementById('content').innerHTML=`<section class="section"><div class="card"><div class="section-title"><h2>Backup</h2><span>V9.9</span></div><p class="note">Importa un JSON de la antigua JC Training o exporta los datos actuales.</p><div class="backup-actions"><button id="importBtn" class="primary">Importar backup</button><input id="importFile" type="file" accept=".json,application/json" hidden><button id="exportBtn" class="secondary">Exportar backup</button></div><p id="backupStatus" class="note"></p></div></section>`;
+ document.getElementById('content').innerHTML=`<section class="section"><div class="card"><div class="section-title"><h2>Backup</h2><span>V9.17</span></div><p class="note">Importa un JSON de la antigua JC Training o exporta los datos actuales.</p><div class="backup-actions"><button id="importBtn" class="primary">Importar backup</button><input id="importFile" type="file" accept=".json,application/json" hidden><button id="exportBtn" class="secondary">Exportar backup</button></div><p id="backupStatus" class="note"></p></div></section>`;
  importBtn.onclick=()=>importFile.click();
  importFile.onchange=()=>importBackup(importFile.files?.[0]);
  exportBtn.onclick=exportBackup;
 }
 function exportBackup(){
  const storage={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);storage[k]=localStorage.getItem(k)}
- const blob=new Blob([JSON.stringify({app:'JC Nutrition CLEAN',version:'9.9.0',exportedAt:new Date().toISOString(),storage},null,2)],{type:'application/json'});
+ const blob=new Blob([JSON.stringify({app:'JC Nutrition CLEAN',version:'9.17.0',exportedAt:new Date().toISOString(),storage},null,2)],{type:'application/json'});
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`jc-nutrition-backup-${localISO()}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
  backupStatus.textContent='Backup exportado.';
 }
@@ -1052,6 +1091,7 @@ async function importBackup(file){
  try{
   const p=JSON.parse(await file.text());
   if(p.storage&&typeof p.storage==='object'){
+   if(!p.storage.jcNutritionMenuStartV917){for(const k of ['jcNutritionMenuStartV917','jcNutritionLegacyDatesV917','jcNutritionMenuOverridesV917'])localStorage.removeItem(k)}
    Object.entries(p.storage).forEach(([k,v])=>localStorage.setItem(k,typeof v==='string'?v:JSON.stringify(v)));
    if(p.metrics)save('metrics',p.metrics);
   }else{
@@ -1086,7 +1126,7 @@ function scaleOptions(selected=''){
 }
 function equivalenceFoods(){
  const vegetables=SMART_FOODS.filter(x=>x.cat==='verdura'||x.cat==='verdura_hc').map(x=>({...x,unit:'g'}));
- const base=[...SCALE_FOODS,{name:'Copos de avena',kcal:389,p:16.9,c:66.3,f:6.9,unit:'g'},{name:'Crema de arroz ProCao',kcal:352,p:8.8,c:74,f:1.5,unit:'g'},...vegetables];
+ const base=[...SCALE_FOODS,{name:'Copos de avena',kcal:389,p:16.9,c:66.3,f:6.9,unit:'g'},{name:'Crema de arroz ProCao',kcal:352,p:8.8,c:74,f:1.5,unit:'g'},...vegetables,...SMART_FOODS.filter(x=>/^(Lentejas|Garbanzos) cocid/.test(x.name))];
  const seen=new Set();return [...base,...customFoods().map(normalizedCustomFood)].filter(x=>{const k=x.name.toLowerCase();if(seen.has(k))return false;seen.add(k);return true;});
 }
 function eqOptions(selected=''){return equivalenceFoods().map(f=>`<option value="${f.name}" ${f.name===selected?'selected':''}>${f.name}</option>`).join('');}
@@ -1244,7 +1284,5 @@ function render(){
 }
 document.querySelectorAll('.nav[data-view]').forEach(b=>b.onclick=()=>{state.view=b.dataset.view;render()});
 if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js'));
-migrateBasePlanV6();
-migrateBasePlanV8();
-migratePlan19V98();
+migrateMenuV917();
 render();
